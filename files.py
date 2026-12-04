@@ -59,6 +59,13 @@ def get_directory_size(target):
     return size
 
 
+def get_target_size(target):
+    if os.path.isfile(target):
+        return get_file_size(target)
+    else:
+        return get_directory_size(target)
+
+
 def copy(source, destination, max_use_of_free_space=1, logger=None):
     if not target_exists(source):
         lg.Logger.log(f"Source \"{source}\" does not exist", logger)
