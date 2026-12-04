@@ -161,9 +161,12 @@ def delete_dir(directory, logger=None):
     return False
 
 
-def get_timestamp(target, logger=None):
+def get_timestamp(target, log_timestamps_after=None, logger=None):
     try:
-        return os.path.getmtime(target)
+        timestamp = os.path.getmtime(target)
+        if log_timestamps_after is not None and timestamp > log_timestamps_after:
+            lg.Logger.log(f"{timestamp}: \"{target}\"", logger)
+        return timestamp
     except OSError as e:
         return None
 
@@ -172,31 +175,31 @@ def __filename_excluded(filename, exclusions):
     return exclusions is not None and len([x for x in exclusions if x in filename]) > 0
 
 
-def last_modified_dir(filename, exclusions=None):
+def last_modified_dir(filename, exclusions=None, log_timestamps_after=None, logger=None):
     latest = float("-inf")
     for root, dirs, files in os.walk(filename):
-        root_m_time = get_timestamp(root)
+        root_m_time = get_timestamp(root, log_timestamps_after, logger)
         if root_m_time > latest:
             latest = root_m_time
         for file in files:
             full_filename = f"{root}/{file}"
             file_m_time = float("-inf")
             if not __filename_excluded(full_filename, exclusions):
-                file_m_time = get_timestamp(full_filename)
+                file_m_time = get_timestamp(full_filename, log_timestamps_after, logger)
             if file_m_time > latest:
                 latest = file_m_time
     return latest
 
 
-def last_modified(target, exclusions=None):
+def last_modified(target, exclusions=None, log_timestamps_after=None, logger=None):
     if not target_exists(target):
         return float("-inf")
     if os.path.isfile(target):
         if not __filename_excluded(target, exclusions):
-            return get_timestamp(target)
+            return get_timestamp(target, log_timestamps_after, logger)
         return float("-inf")
     else:
-        return last_modified_dir(target, exclusions)
+        return last_modified_dir(target, exclusions, log_timestamps_after, logger)
 
 
 def create_directory(directory):
