@@ -72,13 +72,13 @@ def copy(source, destination, max_use_of_free_space=1, logger=None):
 
     if os.path.isfile(source):
         lg.Logger.log(f"Copying source file \"{source}\" to \"{destination}\"", logger)
-        if get_file_size(source) > space_allowance:
+        if max_use_of_free_space < 1 and get_file_size(source) > space_allowance:
             lg.Logger.log(f"Source file \"{source}\" is too large to copy to \"{destination}\"", logger)
             return False
         return copy_file(source, destination, logger)
     else:
         lg.Logger.log(f"Copying source directory \"{source}\" to \"{destination}\"", logger)
-        if get_directory_size(source) > space_allowance:
+        if max_use_of_free_space < 1 and get_directory_size(source) > space_allowance:
             lg.Logger.log(f"Source directory \"{source}\" is too large to copy to \"{destination}\"", logger)
             return False
         return copy_dir(source, destination, logger)
