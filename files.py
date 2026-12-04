@@ -44,7 +44,7 @@ def path_to_leaf(string):
     return string[find_last_slash(string) + 1:]
 
 
-def path_to_directory(string):
+def remove_path_leaf(string):
     slash_index = find_last_slash(string)
     if slash_index >= 0:
         return string[:find_last_slash(string)]
