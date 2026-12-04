@@ -66,28 +66,16 @@ def get_target_size(target):
         return get_directory_size(target)
 
 
-def copy(source, destination, max_use_of_free_space=1, logger=None):
+def copy(source, destination, logger=None):
     if not target_exists(source):
         lg.Logger.log(f"Source \"{source}\" does not exist", logger)
         return False
 
-    disk_check_dest = destination
-    if not target_exists(destination):
-        disk_check_dest = path_to_directory(disk_check_dest)
-
-    space_allowance = shutil.disk_usage(disk_check_dest).free * max_use_of_free_space
-
     if os.path.isfile(source):
         lg.Logger.log(f"Copying source file \"{source}\" to \"{destination}\"", logger)
-        if max_use_of_free_space is not None and get_file_size(source) > space_allowance:
-            lg.Logger.log(f"Source file \"{source}\" is too large to copy to \"{destination}\"", logger)
-            return False
         return copy_file(source, destination, logger)
     else:
         lg.Logger.log(f"Copying source directory \"{source}\" to \"{destination}\"", logger)
-        if max_use_of_free_space is not None and get_directory_size(source) > space_allowance:
-            lg.Logger.log(f"Source directory \"{source}\" is too large to copy to \"{destination}\"", logger)
-            return False
         return copy_dir(source, destination, logger)
 
 
