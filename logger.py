@@ -313,7 +313,8 @@ class Logger:
                 return
             preamble = logger.__create_preamble_from_self(log_type)
             type_missing_indicator = ("*" if (logger.__do_type_missing_indicator and do_type_missing_indicator) else "")
-            logger.__printer(type_missing_indicator + preamble + message, *args, **kwargs)
+            if logger.__printer is not None:
+                logger.__printer(type_missing_indicator + preamble + message, *args, **kwargs)
             return
         logger_func(message, *args, **kwargs)
 
@@ -403,12 +404,15 @@ class Logger:
 
 
     @staticmethod
-    def from_settings_dict_incl_printer(settings):
-        printer = Printers.select_printer_from_dict(settings["printer"])
+    def from_settings_dict(settings, printer=None):
+        checked_printer = printer
+        if printer is None and "printer" in settings:
+            checked_printer = Printers.select_printer_from_dict(settings["printer"])
+
         logger_settings = settings["logger"]
         return Logger(
             logger_settings["types"],
-            printer=printer,
+            printer=checked_printer,
             identifier=logger_settings["identifier"],
             do_timestamp=logger_settings["do_timestamp"],
             do_type=logger_settings["do_type"],
@@ -424,22 +428,9 @@ class Logger:
 
 
     @staticmethod
-    def from_settings_dict(settings, printer):
-        return Logger(
-            settings["types"],
-            printer=printer,
-            identifier=settings["identifier"],
-            do_timestamp=settings["do_timestamp"],
-            do_type=settings["do_type"],
-            do_location=settings["do_location"],
-            do_short_location=settings["do_short_location"],
-            do_thread_name=settings["do_thread_name"],
-            do_type_missing_indicator=settings["do_type_missing_indicator"],
-            do_strict_types=settings["do_strict_types"],
-            do_unknown_type_exception=settings["type_error_handling"]["do_unknown_type_exception"],
-            do_override_type_exception=settings["type_error_handling"]["do_override_type_exception"],
-            do_prohibited_type_exception=settings["type_error_handling"]["do_prohibited_type_exception"]
-        )
+    def from_settings_file(filename, printer=None):
+        settings_dict = files.import_json(filename)
+        return (None if settings_dict is None else Logger.from_settings_dict(settings_dict, printer))
 
 
     def to_settings_dict(self):
