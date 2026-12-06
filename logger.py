@@ -404,7 +404,23 @@ class Logger:
 
 
     @staticmethod
+    def from_preset(preset_name):
+        match preset_name:
+            case Logger.PresetNames.GENERIC:
+                return Logger.make_generic_logger()
+            case Logger.PresetNames.TIERED:
+                return Logger.make_tiered_logger()
+            case Logger.PresetNames.SILENT:
+                return Logger.make_silent_logger()
+            case _:
+                return None
+
+
+    @staticmethod
     def from_settings_dict(settings, printer=None):
+        if len(settings) == 1 and "preset" in settings:
+            return Logger.from_preset(settings["preset"])
+
         checked_printer = printer
         if printer is None and "printer" in settings:
             checked_printer = Printers.select_printer_from_dict(settings["printer"])
@@ -460,6 +476,12 @@ class Logger:
         INFO = "info"
         WARN = "warn"
         ERROR = "error"
+
+
+    class PresetNames:
+        GENERIC = "generic"
+        TIERED = "tiered"
+        SILENT = "silent"
 
 
     # Proxy to intercept calls made to the Logger object
