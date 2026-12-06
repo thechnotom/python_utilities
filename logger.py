@@ -572,7 +572,7 @@ class Printers:
 
     @staticmethod
     def make_file_printer(filename, clear, max_size=None, max_backups=1):
-        log_dir = files.path_to_directory(filename)
+        log_dir = files.remove_path_leaf(filename)
 
         if not files.target_exists(filename):
             files.create_file(filename, "")
