@@ -424,6 +424,8 @@ class Logger:
         checked_printer = printer
         if printer is None and "printer" in settings:
             checked_printer = Printers.select_printer_from_dict(settings["printer"])
+        else:
+            checked_printer = Printers.select_printer_from_dict(printer)
 
         logger_settings = settings["logger"]
         return Logger(
