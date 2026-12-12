@@ -427,7 +427,11 @@ class Logger:
         else:
             checked_printer = Printers.select_printer_from_dict(printer)
 
-        logger_settings = settings["logger"]
+        if "logger" in settings:
+            logger_settings = settings["logger"]
+        else:
+            logger_settings = settings
+
         return Logger(
             logger_settings["types"],
             printer=checked_printer,
