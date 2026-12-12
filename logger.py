@@ -37,6 +37,7 @@ class Logger:
         types=None,
         printer=None,
         identifier=None,
+        do_identifier=False,
         do_timestamp=False,
         do_type=False,
         do_location=False,
@@ -53,6 +54,7 @@ class Logger:
         self.__types = {} if types is None else types.copy()
         self.__printer = printer
         self.__identifier = identifier
+        self.__do_identifier = do_identifier
         self.__do_timestamp = do_timestamp
         self.__do_type = do_type
         self.__do_location = do_location
@@ -200,7 +202,7 @@ class Logger:
     @staticmethod
     def __create_preamble(name=None, identifier=None, do_type=False, do_timestamp=False, do_location=False, do_short_location=False, do_thread_name=False):
         # Add logger indentifier
-        result = f"{identifier}: " if (identifier is not None) else ""
+        result = f"{identifier}: " if (identifier is not None and self.__do_identifier) else ""
         # Add the type of log
         result += f"({name}) " if (do_type and name is not None) else ""
         # Add the timestamp
