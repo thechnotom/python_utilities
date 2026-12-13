@@ -607,7 +607,7 @@ class Printers:
         log_dir = files.remove_path_leaf(filename)
 
         if not files.target_exists(filename):
-            files.create_file(filename, "")
+            files.create_file(filename, "", True)
 
         if clear:
             files.clear_file(filename)

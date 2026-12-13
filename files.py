@@ -15,9 +15,17 @@ def import_json(filename):
     return json.loads("".join(lines))
 
 
-def create_file(filename, string):
+def create_file(filename, string=None, create_directories=False):
+    if create_directories:
+        try:
+            pathlib.Path(filename).parent.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            return False
+
     with open(filename, "w") as f:
-        f.write(string)
+        f.write(string if string is not None else "")
+
+    return True
 
 
 def clear_file(filename):
@@ -191,10 +199,11 @@ def last_modified(target, exclusions=None, log_timestamps_after=None, logger=Non
 
 
 def create_directory(directory):
-    if not target_exists(directory):
-        os.makedirs(directory)
+    try:
+        pathlib.Path(directory).mkdir(parents=True, exist_ok=True)
         return True
-    return False
+    except Exception as e:
+        return False
 
 
 def flatten_directory(directory, destination, logger=None):
