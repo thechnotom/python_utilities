@@ -1,6 +1,7 @@
 {
     "logger": {
         "identifier": "SAMPLE",
+        "do_identifier": false,
         "do_type": true,
         "do_location": true,
         "do_short_location": true,

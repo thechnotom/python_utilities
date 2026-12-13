@@ -438,6 +438,7 @@ class Logger:
             logger_settings["types"],
             printer=checked_printer,
             identifier=logger_settings["identifier"],
+            do_identifier=logger_settings["do_identifier"],
             do_timestamp=logger_settings["do_timestamp"],
             do_type=logger_settings["do_type"],
             do_location=logger_settings["do_location"],
