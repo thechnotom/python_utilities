@@ -200,9 +200,9 @@ class Logger:
 
     # Create a log preamble
     @staticmethod
-    def __create_preamble(name=None, identifier=None, do_type=False, do_timestamp=False, do_location=False, do_short_location=False, do_thread_name=False):
+    def __create_preamble(name=None, identifier=None, do_identifier=False, do_type=False, do_timestamp=False, do_location=False, do_short_location=False, do_thread_name=False):
         # Add logger indentifier
-        result = f"{identifier}: " if (identifier is not None and self.__do_identifier) else ""
+        result = f"{identifier}: " if (identifier is not None and do_identifier) else ""
         # Add the type of log
         result += f"({name}) " if (do_type and name is not None) else ""
         # Add the timestamp
@@ -231,6 +231,7 @@ class Logger:
         return Logger.__create_preamble(
             name=name,
             identifier=self.__identifier,
+            do_identifier=self.__do_identifier,
             do_type=self.__do_type,
             do_timestamp=self.__do_timestamp,
             do_location=self.__do_location,
@@ -304,7 +305,7 @@ class Logger:
     @staticmethod
     def __log(message, logger=None, log_type=None, do_type_missing_indicator=True, *args, **kwargs):
         if logger is None or log_type is None:
-            preamble = Logger.__create_preamble(name=log_type, identifier=None, do_type=True, do_timestamp=True, do_location=True, do_thread_name=True)
+            preamble = Logger.__create_preamble(name=log_type, identifier=None, do_identifier=True, do_type=True, do_timestamp=True, do_location=True, do_thread_name=True)
             Logger.default_print(preamble + message, *args, **kwargs)
             return
         logger_func = Logger.__get_function(logger, log_type)
