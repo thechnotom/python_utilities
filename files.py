@@ -218,7 +218,7 @@ def flatten_directory(directory, destination, logger=None):
                 lg.Logger.log(f"Error copying {file} to {file_destination}", logger, lg.Logger.TieredTypes.ERROR)
 
 
-def get_size_of_targets_as_list(targets, logger=None):
+def get_sizes_of_targets_as_list(targets, logger=None):
     results = []
     for target in targets:
         try:
