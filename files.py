@@ -216,3 +216,14 @@ def flatten_directory(directory, destination, logger=None):
             lg.Logger.log(f"Copying: {file} to {file_destination}", logger, lg.Logger.TieredTypes.INFO)
             if not copy_file(file, file_destination, logger):
                 lg.Logger.log(f"Error copying {file} to {file_destination}", logger, lg.Logger.TieredTypes.ERROR)
+
+
+def get_size_of_targets_as_list(targets, logger=None):
+    results = []
+    for target in targets:
+        try:
+            results.append(get_target_size(target))
+        except Exception as e:
+            lg.Logger.log(f"Could not get size for {target}")
+            results.append(-1)
+    return results
