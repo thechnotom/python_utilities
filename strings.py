@@ -26,3 +26,7 @@ def shorten_string(string, length, remove_end=True, do_ellipsis=False):
     if remove_end:
         return string[:-num_discard] + (ELLIPSIS if do_ellipsis else "")
     return (ELLIPSIS if do_ellipsis else "") + string[num_discard:]
+
+
+def add_s(num):
+    return "" if num == 1 else "s"
