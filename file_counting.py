@@ -2,6 +2,7 @@
 
 from . import files
 from collections import namedtuple
+from functools import cmp_to_key
 
 
 DELIMITER = "_"
@@ -111,10 +112,17 @@ def get_next(strings):
     return compose(temp)
 
 
-def get_backup_names(source_name, all_backup_dir_content_names):
+def compare_backup_filenames(str1, str2):
+    return decompose(str1).count - decompose(str2).count
+
+
+def get_backup_names(source_name, all_backup_dir_content_names, do_sorting=False):
     if all_backup_dir_content_names is None:
         return None
-    return [x for x in all_backup_dir_content_names if is_backup(source_name, x)]
+    backup_filenames = [x for x in all_backup_dir_content_names if is_backup(source_name, x)]
+    if do_sorting:
+        return sorted(backup_filenames, key=cmp_to_key(compare_backup_filenames))
+    return backup_filenames
 
 
 def is_backup(source_name, backup_name):
