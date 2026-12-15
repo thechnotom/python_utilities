@@ -435,22 +435,25 @@ class Logger:
         else:
             logger_settings = settings
 
-        return Logger(
-            logger_settings["types"],
-            printer=checked_printer,
-            identifier=logger_settings["identifier"],
-            do_identifier=logger_settings["do_identifier"],
-            do_timestamp=logger_settings["do_timestamp"],
-            do_type=logger_settings["do_type"],
-            do_location=logger_settings["do_location"],
-            do_short_location=logger_settings["do_short_location"],
-            do_thread_name=logger_settings["do_thread_name"],
-            do_type_missing_indicator=logger_settings["do_type_missing_indicator"],
-            do_strict_types=logger_settings["do_strict_types"],
-            do_unknown_type_exception=logger_settings["type_error_handling"]["do_unknown_type_exception"],
-            do_override_type_exception=logger_settings["type_error_handling"]["do_override_type_exception"],
-            do_prohibited_type_exception=logger_settings["type_error_handling"]["do_prohibited_type_exception"]
-        )
+        try:
+            return Logger(
+                logger_settings["types"],
+                printer=checked_printer,
+                identifier=logger_settings["identifier"],
+                do_identifier=logger_settings["do_identifier"],
+                do_timestamp=logger_settings["do_timestamp"],
+                do_type=logger_settings["do_type"],
+                do_location=logger_settings["do_location"],
+                do_short_location=logger_settings["do_short_location"],
+                do_thread_name=logger_settings["do_thread_name"],
+                do_type_missing_indicator=logger_settings["do_type_missing_indicator"],
+                do_strict_types=logger_settings["do_strict_types"],
+                do_unknown_type_exception=logger_settings["type_error_handling"]["do_unknown_type_exception"],
+                do_override_type_exception=logger_settings["type_error_handling"]["do_override_type_exception"],
+                do_prohibited_type_exception=logger_settings["type_error_handling"]["do_prohibited_type_exception"]
+            )
+        except KeyError as e:
+            raise LoggerInternalExceptions.LoggerLoadError(e) from e
 
 
     @staticmethod
@@ -589,6 +592,22 @@ class LoggerInvalidUsageExceptions:
         pass
 
 
+class LoggerInternalExceptions:
+
+    class DictionaryLoadError(Exception):
+        def __init__(self, keyError):
+            missing_key = keyError.args[0]
+            super().__init__(f"Could not load dictionary because of missing key: {missing_key!r}")
+
+
+    class LoggerLoadError(DictionaryLoadError):
+        pass
+
+
+    class PrinterLoadError(DictionaryLoadError):
+        pass
+
+
 class Printers:
 
     
@@ -667,12 +686,15 @@ class Printers:
 
     @staticmethod
     def select_printer_from_dict(settings):
-        return Printers.select_printer(
-            settings["do_logging"],
-            settings["console"]["enable"],
-            settings["file"]["enable"],
-            settings["file"]["clear"],
-            settings["file"]["output_filename"],
-            settings["file"]["max_file_size"],
-            settings["file"]["max_backups"]
-        )
+        try:
+            return Printers.select_printer(
+                settings["do_logging"],
+                settings["console"]["enable"],
+                settings["file"]["enable"],
+                settings["file"]["clear"],
+                settings["file"]["output_filename"],
+                settings["file"]["max_file_size"],
+                settings["file"]["max_backups"]
+            )
+        except KeyError as e:
+            raise LoggerInternalExceptions.PrinterLoadError(e) from e
