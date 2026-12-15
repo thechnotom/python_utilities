@@ -119,11 +119,14 @@ def remove_extension(filename):
     return filename[:filename.find(".")]
 
 
-def get_all_items(directory):
-    try:
-        return os.listdir(directory)
-    except FileNotFoundError as e:
+def get_all_items(directory, include_directory=False):
+    directory_path = pathlib.Path(directory)
+    if not directory_path.exists():
         return None
+    children_paths = list(directory_path.iterdir())
+    if include_directory:
+        return [str(x) for x in children_paths]
+    return [x.name for x in children_paths]
 
 
 def get_extension(filename):
