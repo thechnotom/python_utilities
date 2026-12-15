@@ -3,6 +3,7 @@
 from . import files
 from collections import namedtuple
 from functools import cmp_to_key
+from pathlib import Path
 
 
 DELIMITER = "_"
@@ -116,13 +117,24 @@ def compare_backup_filenames(str1, str2):
     return decompose(str1).count - decompose(str2).count
 
 
-def get_backup_names(source_name, all_backup_dir_content_names, do_sorting=False):
+def compare_backup_paths(path1, path2):
+    return compare_backup_filenames(path1.name, path2.name)
+
+
+def get_backup_paths(source_name, all_backup_dir_content_paths, do_sorting=False):
     if all_backup_dir_content_names is None:
         return None
-    backup_filenames = [x for x in all_backup_dir_content_names if is_backup(source_name, x)]
+    backup_paths = [x for x in all_backup_dir_content_names if is_backup(source_name, x.name)]
     if do_sorting:
-        return sorted(backup_filenames, key=cmp_to_key(compare_backup_filenames))
-    return backup_filenames
+        return sorted(backup_paths, key=cmp_to_key(compare_backup_paths))
+    return backup_paths
+
+
+def get_backup_names(source_name, all_backup_dir_content_paths, do_sorting=False, do_full_path=False):
+    paths = get_backup_paths(source_name, all_backup_dir_content_paths, do_sorting)
+    if do_full_path:
+        return [str(x) for x in paths]
+    return [x.name for x in paths]
 
 
 def is_backup(source_name, backup_name):

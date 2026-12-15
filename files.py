@@ -119,14 +119,17 @@ def remove_extension(filename):
     return filename[:filename.find(".")]
 
 
-def get_all_items(directory, include_directory=False):
+def get_all_item_paths(directory, include_directory=False):
     directory_path = pathlib.Path(directory)
     if not directory_path.exists():
         return None
-    children_paths = list(directory_path.iterdir())
+    return list(directory_path.iterdir())
+
+
+def path_list_to_string_list(paths, include_directory=True):
     if include_directory:
-        return [str(x) for x in children_paths]
-    return [x.name for x in children_paths]
+        return [str(x) for x in paths]
+    return [x.name for x in paths]
 
 
 def get_extension(filename):
