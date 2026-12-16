@@ -233,3 +233,11 @@ def get_sizes_of_targets_as_list(targets, logger=None):
             lg.Logger.log(f"Could not get size for {target}")
             results.append(-1)
     return results
+
+
+def concat_path_comps_as_path(string1, string2):
+    return pathlib.Path(string1, string2)
+
+
+def concat_path_comps_as_string(string1, string2):
+    return str(concat_path_comps_as_path(string1, string2))

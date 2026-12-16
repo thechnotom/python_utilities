@@ -9,7 +9,7 @@ from pathlib import Path
 DELIMITER = "_"
 
 
-RelevantBackupNames = namedtuple("RelevantBackupNames", ["first", "last", "next"])
+RelevantBackupPaths = namedtuple("RelevantBackupPaths", ["first", "last", "next"])
 
 
 class Components:
@@ -84,31 +84,31 @@ def compose(components):
     return components.compose()
 
 
-def get_string_components(strings, compare):
-    if len(strings) == 0:
+def get_string_components(paths, compare):
+    if len(paths) == 0:
         return None
-    result = decompose(strings[0])
-    for string in strings:
-        curr = decompose(string)
+    result = decompose(paths[0].name)
+    for path in paths:
+        curr = decompose(path.name)
         if compare(curr.count, result.count):
             result = curr
     return result
 
 
-def get_string(strings, compare):
-    return compose(get_string_components(strings, compare))
+def get_string(paths, compare):
+    return compose(get_string_components(paths, compare))
 
 
-def get_first(strings):
-    return get_string(strings, lambda x, y: x < y)
+def get_first(paths):
+    return get_string(paths, lambda x, y: x < y)
 
 
-def get_last(strings):
-    return get_string(strings, lambda x, y: x > y)
+def get_last(paths):
+    return get_string(paths, lambda x, y: x > y)
 
 
-def get_next(strings):
-    temp = get_string_components(strings, lambda x, y: x > y)
+def get_next(paths):
+    temp = get_string_components(paths, lambda x, y: x > y)
     temp.increment()
     return compose(temp)
 
@@ -122,9 +122,9 @@ def compare_backup_paths(path1, path2):
 
 
 def get_backup_paths(source_name, all_backup_dir_content_paths, do_sorting=False):
-    if all_backup_dir_content_names is None:
+    if all_backup_dir_content_paths is None:
         return None
-    backup_paths = [x for x in all_backup_dir_content_names if is_backup(source_name, x.name)]
+    backup_paths = [x for x in all_backup_dir_content_paths if is_backup(source_name, x.name)]
     if do_sorting:
         return sorted(backup_paths, key=cmp_to_key(compare_backup_paths))
     return backup_paths
@@ -137,7 +137,10 @@ def get_backup_names(source_name, all_backup_dir_content_paths, do_sorting=False
     return [x.name for x in paths]
 
 
-def is_backup(source_name, backup_name):
+def is_backup(source_name, backup):
+    backup_name = backup
+    if isinstance(backup, Path):
+        backup_name = backup.name
     body = backup_name
     if files.is_file_from_filename(source_name):
         body = files.remove_extension(backup_name)
@@ -150,16 +153,16 @@ def is_backup(source_name, backup_name):
     return files.path_to_leaf(source_name) == f"{body}"
 
 
-def get_relevant_backup_names(src, backup_names, backup_dir):
-    if len(backup_names) < 1:
-        return RelevantBackupNames(
+def get_relevant_backup_paths(src, backup_paths, backup_dir):
+    if len(backup_paths) < 1:
+        return RelevantBackupPaths(
             None,
             None,
-            f"{backup_dir}/{Components.from_src_and_count(src, 0).compose()}"
+            files.concat_path_comps_as_path(backup_dir, (Components.from_src_and_count(src, 0).compose()))
         )
 
-    return RelevantBackupNames(
-        f"{backup_dir}/{get_first(backup_names)}",
-        f"{backup_dir}/{get_last(backup_names)}",
-        f"{backup_dir}/{get_next(backup_names)}"
+    return RelevantBackupPaths(
+        files.concat_path_comps_as_path(backup_dir, get_first(backup_paths)),
+        files.concat_path_comps_as_path(backup_dir, get_last(backup_paths)),
+        files.concat_path_comps_as_path(backup_dir, get_next(backup_paths))
     )
