@@ -33,6 +33,8 @@ def clear_file(filename):
 
 
 def target_exists(target):
+    if isinstance(target, pathlib.Path):
+        return target.exists()
     return False if target is None else os.path.exists(target)
 
 
