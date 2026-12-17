@@ -137,28 +137,30 @@ def get_extension(filename):
 
 
 def delete(target, logger=None):
-    if os.path.isfile(target):
-        return delete_file(target, logger)
-    else:
-        return delete_dir(target, logger)
+    if isinstance(target, str):
+        target = pathlib.Path(target)
+    if target.is_file():
+        return delete_file(str(target), logger)
+    elif target.is_dir():
+        return delete_dir(str(target), logger)
 
 
-def delete_file(filename, logger=None):
+def delete_file(path, logger=None):
     try:
-        os.remove(filename)
+        os.remove(str(filename))
         return True
     except Exception as e:
-        lg.Logger.log(f"Failed to delete file \"{filename}\"", logger)
+        lg.Logger.log(f"Failed to delete file \"{path}\"", logger)
         lg.Logger.log(f"Exception: {str(e)}", logger)
         return False
 
 
-def delete_dir(directory, logger=None):
+def delete_dir(path, logger=None):
     try:
-        shutil.rmtree(directory)
+        shutil.rmtree(str(directory))
         return True
     except Exception as e:
-        lg.Logger.log(f"Failed to delete directory \"{directory}\"", logger)
+        lg.Logger.log(f"Failed to delete directory \"{path}\"", logger)
         lg.Logger.log(f"Exception: {str(e)}", logger)
     return False
 
