@@ -121,27 +121,30 @@ def compare_backup_paths(path1, path2):
     return compare_backup_filenames(path1.name, path2.name)
 
 
-def get_backup_paths(source_name, all_backup_dir_content_paths, do_sorting=False):
+def get_backup_paths(source, all_backup_dir_content_paths, do_sorting=False):
     if all_backup_dir_content_paths is None:
         return None
-    backup_paths = [x for x in all_backup_dir_content_paths if is_backup(source_name, x.name)]
+    backup_paths = [x for x in all_backup_dir_content_paths if is_backup(source, x.name)]
     if do_sorting:
         return sorted(backup_paths, key=cmp_to_key(compare_backup_paths))
     return backup_paths
 
 
-def get_backup_names(source_name, all_backup_dir_content_paths, do_sorting=False, do_full_path=False):
-    paths = get_backup_paths(source_name, all_backup_dir_content_paths, do_sorting)
+def get_backup_names(source, all_backup_dir_content_paths, do_sorting=False, do_full_path=False):
+    paths = get_backup_paths(source, all_backup_dir_content_paths, do_sorting)
     if do_full_path:
         return [str(x) for x in paths]
     return [x.name for x in paths]
 
 
-def is_backup(source_name, backup):
+def is_backup(source, backup):
     backup_name = backup
     if isinstance(backup, Path):
         backup_name = backup.name
     body = backup_name
+    source_name = source
+    if isinstance(source, Path):
+        source_name = source.name
     if files.is_file_from_filename(source_name):
         body = files.remove_extension(backup_name)
     delimiter_index = body.rfind(DELIMITER)
