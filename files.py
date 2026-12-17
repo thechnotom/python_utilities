@@ -38,8 +38,8 @@ def target_exists(target):
     return False if target is None else os.path.exists(target)
 
 
-def get_file_size(filename):
-    return os.path.getsize(filename)
+def get_file_size(target):
+    return os.path.getsize(target)
 
 
 def is_file_from_filename(target):
@@ -70,9 +70,11 @@ def get_directory_size(target):
 
 
 def get_target_size(target):
-    if os.path.isfile(target):
+    if isinstance(target, str):
+        target = pathlib.Path(target)
+    if target.is_file():
         return get_file_size(target)
-    else:
+    elif target.is_dir():
         return get_directory_size(target)
 
 
