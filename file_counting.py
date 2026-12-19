@@ -18,10 +18,11 @@ class Components:
     count = None
     post_count = ""
 
-    def __init__(self, pre_count="", count_str="", post_count=""):
+    def __init__(self, pre_count="", count_str="", post_count="", base_path=None):
         self.pre_count = pre_count
         self.count_str = count_str
         self.post_count = post_count
+        self.base_path = base_path
 
     @staticmethod
     def from_src_and_count(source_name, count):
@@ -37,7 +38,10 @@ class Components:
         return result
 
     def compose(self):
-        return f"{self.pre_count}{self.count_str}{self.post_count}"
+        return Path(f"{self.pre_count}{self.count_str}{self.post_count}")
+
+    def compose_path(self):
+        return files.concat_path_comps_as_path(self.base_path, self.compose())
 
     def __change_count(self, function):
         self.count = function(self.count)
@@ -50,11 +54,12 @@ class Components:
         self.__change_count(lambda x: x - 1)
 
     def __str__(self):
-        return f"pre_count: {self.pre_count}\ncount: {self.count_str}\npost_count: {self.post_count}"
+        return f"pre_count: {self.pre_count}\ncount: {self.count_str}\npost_count: {self.post_count}\nbase_path: {self.base_path}"
 
 
-def decompose(string):
+def decompose(string, base_path=None):
     result = Components()
+    result.base_path = base_path
     i = string.rfind(DELIMITER)
     if DELIMITER == "":
         i = 0
@@ -84,33 +89,38 @@ def compose(components):
     return components.compose()
 
 
-def get_string_components(paths, compare):
+def compose_path(components):
+    return components.compose_path()
+
+
+# Get Compoenents object of the single path that most matches the compare function
+def get_path_components(paths, compare):
     if len(paths) == 0:
         return None
-    result = decompose(paths[0].name)
+    result = decompose(paths[0].name, paths[0].parent)
     for path in paths:
-        curr = decompose(path.name)
+        curr = decompose(path.name, path.parent)
         if compare(curr.count, result.count):
             result = curr
     return result
 
 
-def get_string(paths, compare):
-    return compose(get_string_components(paths, compare))
+def get_path(paths, compare):
+    return compose_path(get_path_components(paths, compare))
 
 
 def get_first(paths):
-    return get_string(paths, lambda x, y: x < y)
+    return get_path(paths, lambda x, y: x < y)
 
 
 def get_last(paths):
-    return get_string(paths, lambda x, y: x > y)
+    return get_path(paths, lambda x, y: x > y)
 
 
 def get_next(paths):
-    temp = get_string_components(paths, lambda x, y: x > y)
+    temp = get_path_components(paths, lambda x, y: x > y)
     temp.increment()
-    return compose(temp)
+    return compose_path(temp)
 
 
 def compare_backup_filenames(str1, str2):
@@ -165,7 +175,7 @@ def get_relevant_backup_paths(src, backup_paths, backup_dir):
         )
 
     return RelevantBackupPaths(
-        files.concat_path_comps_as_path(backup_dir, get_first(backup_paths)),
-        files.concat_path_comps_as_path(backup_dir, get_last(backup_paths)),
-        files.concat_path_comps_as_path(backup_dir, get_next(backup_paths))
+        get_first(backup_paths),
+        get_last(backup_paths),
+        get_next(backup_paths)
     )
