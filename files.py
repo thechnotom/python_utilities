@@ -151,7 +151,7 @@ def delete(target, logger=None):
 
 def delete_file(path, logger=None):
     try:
-        os.remove(str(filename))
+        os.remove(str(path))
         return True
     except Exception as e:
         lg.Logger.log(f"Failed to delete file \"{path}\"", logger)
@@ -161,7 +161,7 @@ def delete_file(path, logger=None):
 
 def delete_dir(path, logger=None):
     try:
-        shutil.rmtree(str(directory))
+        shutil.rmtree(str(path))
         return True
     except Exception as e:
         lg.Logger.log(f"Failed to delete directory \"{path}\"", logger)
