@@ -171,7 +171,7 @@ def get_relevant_backup_paths(src, backup_paths, backup_dir):
         return RelevantBackupPaths(
             None,
             None,
-            files.concat_path_comps_as_path(backup_dir, (Components.from_src_and_count(src, 0).compose()))
+            files.concat_path_comps_as_path(backup_dir, (Components.from_src_and_count(src.name, 0).compose()))
         )
 
     return RelevantBackupPaths(
