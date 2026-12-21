@@ -3,6 +3,7 @@ import inspect
 import threading
 from . import files
 from . import file_counting as fc
+import pathlib
 
 
 class Logger:
@@ -623,36 +624,36 @@ class Printers:
 
     @staticmethod
     def make_file_printer(filename, clear, max_size=None, max_backups=1):
-        log_dir = files.remove_path_leaf(filename)
+        file_path = pathlib.Path(filename)
+        log_dir = file_path.parent
 
-        if not files.target_exists(filename):
-            files.create_file(filename, "", True)
+        if not files.target_exists(file_path):
+            files.create_file(file_path, "", True)
 
         if clear:
-            files.clear_file(filename)
-            log_dir_items = files.get_all_items(log_dir)
-            for backup_filename in fc.get_backup_names(filename, log_dir_items):
-                backup_filename = f"{log_dir}/{backup_filename}"
-                if files.target_exists(backup_filename):
-                    files.delete_file(backup_filename)
+            files.clear_file(file_path)
+            log_dir_items = files.get_all_item_paths(log_dir)
+            for backup_file_path in fc.get_backup_paths(file_path, log_dir_items):
+                if files.target_exists(backup_file_path):
+                    files.delete_file(backup_file_path)
 
         def printer(string, do_newline=True):
             with Printers.file_printer_lock:
-                if max_size is not None and files.get_file_size(filename) >= max_size:
-                    log_dir_items = files.get_all_items(log_dir)
-                    backup_log_filenames = fc.get_backup_names(filename, log_dir_items)
-                    next_log_filename = fc.get_relevant_backup_names(filename, backup_log_filenames, log_dir).next
-                    files.copy_file(filename, next_log_filename)
-                    files.clear_file(filename)
+                if max_size is not None and files.get_file_size(file_path) >= max_size:
+                    log_dir_items = files.get_all_item_paths(log_dir)
+                    backup_log_file_paths = fc.get_backup_paths(file_path, log_dir_items)
+                    next_log_file_path = fc.get_relevant_backup_paths(file_path, backup_log_file_paths, log_dir).next
+                    files.copy_file(file_path, next_log_file_path)
+                    files.clear_file(file_path)
 
                     while True:
-                        log_dir_items = files.get_all_items(log_dir)
-                        backup_log_filenames = fc.get_backup_names(filename, log_dir_items)
-                        if len(backup_log_filenames) <= max_backups or len(backup_log_filenames) == 0:
+                        log_dir_items = files.get_all_item_paths(log_dir)
+                        backup_log_file_paths = fc.get_backup_paths(file_path, log_dir_items)
+                        if len(backup_log_file_paths) <= max_backups or len(backup_log_file_paths) == 0:
                             break
-                        files.delete_file(fc.get_relevant_backup_names(filename, backup_log_filenames, log_dir).first)
+                        files.delete_file(fc.get_relevant_backup_paths(file_path, backup_log_file_paths, log_dir).first)
 
-                with open(filename, "a") as f:
+                with open(file_path, "a") as f:
                     try:
                         f.write(string + ("\n" if do_newline else ""))
                     except UnicodeEncodeError as e:
