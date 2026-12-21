@@ -183,12 +183,13 @@ def __filename_excluded(filename, exclusions):
     return exclusions is not None and len([x for x in exclusions if x in filename]) > 0
 
 
-def last_modified_dir(filename, exclusions=None, log_timestamps_after=None, logger=None):
+def last_modified_dir(filename, exclusions=None, ignore_directories=False, log_timestamps_after=None, logger=None):
     latest = float("-inf")
     for root, dirs, files in os.walk(filename):
-        root_m_time = get_timestamp(root, log_timestamps_after, logger)
-        if root_m_time > latest:
-            latest = root_m_time
+        if not ignore_directories:
+            root_m_time = get_timestamp(root, log_timestamps_after, logger)
+            if root_m_time > latest:
+                latest = root_m_time
         for file in files:
             full_filename = f"{root}/{file}"
             file_m_time = float("-inf")
@@ -199,7 +200,7 @@ def last_modified_dir(filename, exclusions=None, log_timestamps_after=None, logg
     return latest
 
 
-def last_modified(target, exclusions=None, log_timestamps_after=None, logger=None):
+def last_modified(target, exclusions=None, ignore_directories=False, log_timestamps_after=None, logger=None):
     if not target_exists(target):
         return float("-inf")
     if os.path.isfile(target):
@@ -207,7 +208,7 @@ def last_modified(target, exclusions=None, log_timestamps_after=None, logger=Non
             return get_timestamp(target, log_timestamps_after, logger)
         return float("-inf")
     else:
-        return last_modified_dir(target, exclusions, log_timestamps_after, logger)
+        return last_modified_dir(target, exclusions, ignore_directories, log_timestamps_after, logger)
 
 
 def create_directory(directory):
