@@ -512,6 +512,10 @@ class Logger:
 
 
         def __getattr__(self, name):
+            # Check for dunder names
+            if name.startswith("__") and name.endswith("__"):
+                raise AttributeError(name)
+
             # Check if the function is meant only for the Proxy
             if name in Logger.get_prohibited_functions():
                 raise LoggerExceptions.ProhibitedLoggerMethodException(f"Prohibited logger function: {name}", name)
