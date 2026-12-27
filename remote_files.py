@@ -1,4 +1,5 @@
 import subprocess
+import pathlib
 from . import logger as lg
 from . import processes as pr
 
@@ -32,6 +33,7 @@ class ProcessSSH:
         self.is_dir = self.__inst_is_dir
         self.last_modified = self.__inst_last_modified
         self.last_accessed = self.__inst_last_accessed
+        self.target_sizes = self.__target_sizes
 
 
     def set_logger(self, logger):
@@ -47,13 +49,15 @@ class ProcessSSH:
 
 
     @staticmethod
-    def __prep_filename(filename):
-        return filename.replace("\\", "/").replace(" ", r"\ ")
+    def __prep_filename(path):
+        return str(path).replace("\\", "/").replace(" ", r"\ ")
 
 
     @staticmethod
     def __run_process(command, timeout=TIMEOUT, logger=None):
+        lg.Logger.log(f"Command: {command}", logger)
         result = pr.run_process(command, timeout, "utf-8", logger)
+        lg.Logger.log(f"Result (stdout): {result.stdout}", logger)
         if ProcessSSH.__is_failure(result.stderr):
             lg.Logger.log(f"Command failed: {command}", logger)
             lg.Logger.log(result.stderr.strip("\n"), logger)
@@ -80,58 +84,59 @@ class ProcessSSH:
 
 
     @staticmethod
-    def delete(user, host, filename, timeout=TIMEOUT, logger=None):
+    def delete(user, host, path, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"rm -r {ProcessSSH.__prep_filename(filename)}\"",
+            f"ssh {user}@{host} \"rm -r {ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).success
 
 
     @staticmethod
-    def ls(user, host, filename, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"ls {ProcessSSH.__prep_filename(filename)}\"",
+    def ls(user, host, path, timeout=TIMEOUT, logger=None):
+        filenames = ProcessSSH.__run_process(
+            f"ssh {user}@{host} \"ls {ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).stdout.strip("\n").split("\n")
+        return [pathlib.Path(path, x) for x in filenames]
 
 
     @staticmethod
-    def mkdir(user, host, filename, timeout=TIMEOUT, logger=None):
+    def mkdir(user, host, path, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"mkdir {ProcessSSH.__prep_filename(filename)}\"",
+            f"ssh {user}@{host} \"mkdir {ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).success
 
 
     @staticmethod
-    def __file_test(user, host, option, filename, timeout=TIMEOUT, logger=None):
+    def __file_test(user, host, option, path, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"[[ -{option} '{filename}' ]] && echo True\"",
+            f"ssh {user}@{host} \"[[ -{option} '{path}' ]] && echo True\"",
             timeout,
             logger
         ).stdout.strip("\n") == "True"
 
 
     @staticmethod
-    def exists(user, host, filename, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__file_test(user, host, "e", filename, timeout, logger)
+    def exists(user, host, path, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__file_test(user, host, "e", path, timeout, logger)
 
 
     @staticmethod
-    def is_file(user, host, filename, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__file_test(user, host, "f", filename, timeout, logger)
+    def is_file(user, host, path, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__file_test(user, host, "f", path, timeout, logger)
 
 
     @staticmethod
-    def is_dir(user, host, filename, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__file_test(user, host, "d", filename, timeout, logger)
+    def is_dir(user, host, path, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__file_test(user, host, "d", path, timeout, logger)
 
 
     @staticmethod
-    def __stat(user, host, option, filename, exclusions=None, timeout=TIMEOUT, logger=None):
+    def __stat(user, host, option, path, exclusions=None, timeout=TIMEOUT, logger=None):
         condition = ""
         if exclusions is not None and len(exclusions) > 0:
             condition += " \\("
@@ -142,7 +147,7 @@ class ProcessSSH:
             condition += "\\)"
 
         result = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"find \"{filename}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1\"",
+            f"ssh {user}@{host} \"find \"{path}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1\"",
             timeout,
             logger
         ).stdout.strip("\n").strip("=")
@@ -154,13 +159,22 @@ class ProcessSSH:
 
 
     @staticmethod
-    def last_modified(user, host, filename, exclusions=None, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__stat(user, host, "Y", filename, exclusions, timeout, logger)
+    def last_modified(user, host, path, exclusions=None, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__stat(user, host, "Y", path, exclusions, timeout, logger)
 
 
     @staticmethod
-    def last_accessed(user, host, filename, exclusions=None, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__stat(user, host, "X", filename, exclusions, timeout, logger)
+    def last_accessed(user, host, path, exclusions=None, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__stat(user, host, "X", path, exclusions, timeout, logger)
+
+
+    @staticmethod
+    def target_sizes(user, host, paths, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__run_process(
+            f"ssh {user}@{host} \"du -sb {" ".join([ProcessSSH.__prep_filename(x) for x in paths])} | cut -f1\"",
+            timeout,
+            logger
+        ).stdout.strip("\n").split("\n")
 
 
     def __get_timeout(self, timeout):
@@ -175,33 +189,37 @@ class ProcessSSH:
         return ProcessSSH.copy_from_remote(self.user, self.host, src, dest, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_delete(self, filename, timeout=None):
-        return ProcessSSH.delete(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_delete(self, path, timeout=None):
+        return ProcessSSH.delete(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_ls(self, filename, timeout=None):
-        return ProcessSSH.ls(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_ls(self, path, timeout=None):
+        return ProcessSSH.ls(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_mkdir(self, filename, timeout=None):
-        return ProcessSSH.mkdir(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_mkdir(self, path, timeout=None):
+        return ProcessSSH.mkdir(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_exists(self, filename, timeout=None):
-        return ProcessSSH.exists(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_exists(self, path, timeout=None):
+        return ProcessSSH.exists(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_is_file(self, filename, timeout=None):
-        return ProcessSSH.is_file(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_is_file(self, path, timeout=None):
+        return ProcessSSH.is_file(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_is_dir(self, filename, timeout=None):
-        return ProcessSSH.is_dir(self.user, self.host, filename, self.__get_timeout(timeout), self.logger)
+    def __inst_is_dir(self, path, timeout=None):
+        return ProcessSSH.is_dir(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_last_modified(self, filename, exclusions=None, timeout=None):
-        return ProcessSSH.last_modified(self.user, self.host, filename, exclusions, self.__get_timeout(timeout), self.logger)
+    def __inst_last_modified(self, path, exclusions=None, timeout=None):
+        return ProcessSSH.last_modified(self.user, self.host, path, exclusions, self.__get_timeout(timeout), self.logger)
 
 
-    def __inst_last_accessed(self, filename, exclusions=None, timeout=None):
-        return ProcessSSH.last_accessed(self.user, self.host, filename, exclusions, self.__get_timeout(timeout), self.logger)
+    def __inst_last_accessed(self, path, exclusions=None, timeout=None):
+        return ProcessSSH.last_accessed(self.user, self.host, path, exclusions, self.__get_timeout(timeout), self.logger)
+
+
+    def __target_sizes(self, paths, timeout=None):
+        return ProcessSSH.target_sizes(self.user, self.host, paths, self.__get_timeout(timeout), self.logger)
