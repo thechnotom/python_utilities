@@ -329,7 +329,7 @@ class Logger:
         if logger is None:
             return
         if callable(logger) and not isinstance(logger, Logger.Proxy):
-            logger(message)
+            logger(message, *args, **kwargs)
             return
         if log_type in Logger.__prohibited_names:
             raise LoggerExceptions.ProhibitedLoggerTypeException(f"Prohibited logger name was given: {log_type}", log_type)
