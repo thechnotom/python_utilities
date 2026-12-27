@@ -34,6 +34,7 @@ class ProcessSSH:
         self.last_modified = self.__inst_last_modified
         self.last_accessed = self.__inst_last_accessed
         self.target_sizes = self.__target_sizes
+        self.target_size = self.__target_size
 
 
     def set_logger(self, logger):
@@ -177,6 +178,11 @@ class ProcessSSH:
         ).stdout.strip("\n").split("\n")
 
 
+    @staticmethod
+    def target_size(user, host, path, timeout=TIMEOUT, logger=None):
+        return target_sizes(user, host, [path], timeout, logger)[0]
+
+
     def __get_timeout(self, timeout):
         return self.timeout if timeout is None else timeout
 
@@ -223,3 +229,7 @@ class ProcessSSH:
 
     def __target_sizes(self, paths, timeout=None):
         return ProcessSSH.target_sizes(self.user, self.host, paths, self.__get_timeout(timeout), self.logger)
+
+
+    def __target_size(self, path, timeout=None):
+        return ProcessSSH.target_sizes(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
