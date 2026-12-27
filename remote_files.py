@@ -35,6 +35,7 @@ class ProcessSSH:
         self.last_accessed = self.__inst_last_accessed
         self.target_sizes = self.__target_sizes
         self.target_size = self.__target_size
+        self.free_space = self.__free_space
 
 
     def set_logger(self, logger):
@@ -171,16 +172,27 @@ class ProcessSSH:
 
     @staticmethod
     def target_sizes(user, host, paths, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__run_process(
+        sizes = ProcessSSH.__run_process(
             f"ssh {user}@{host} \"du -sb {" ".join([ProcessSSH.__prep_filename(x) for x in paths])} | cut -f1\"",
             timeout,
             logger
         ).stdout.strip("\n").split("\n")
+        return [int(x) for x in sizes]
 
 
     @staticmethod
     def target_size(user, host, path, timeout=TIMEOUT, logger=None):
         return target_sizes(user, host, [path], timeout, logger)[0]
+
+
+    @staticmethod
+    def free_space(user, host, path, timeout=TIMEOUT, logger=None):
+        space = ProcessSSH.__run_process(
+            f"ssh {user}@{host} \"df -B1 --output=avail {ProcessSSH.__prep_filename(path)} | tail -n 1\"",
+            timeout,
+            logger
+        ).stdout.strip("\n")
+        return int(space)
 
 
     def __get_timeout(self, timeout):
@@ -233,3 +245,7 @@ class ProcessSSH:
 
     def __target_size(self, path, timeout=None):
         return ProcessSSH.target_sizes(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
+
+
+    def __free_space(self, path, timeout=None):
+        return ProcessSSH.free_space(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
