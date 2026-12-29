@@ -116,7 +116,7 @@ class ProcessSSH:
     @staticmethod
     def __file_test(user, host, option, path, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"[[ -{option} '{path}' ]] && echo True\"",
+            f"ssh {user}@{host} \"[[ -{option} '{ProcessSSH.__prep_filename(path)}' ]] && echo True\"",
             timeout,
             logger
         ).stdout.strip("\n") == "True"
@@ -143,13 +143,13 @@ class ProcessSSH:
         if exclusions is not None and len(exclusions) > 0:
             condition += " \\("
             for i, exclusion in enumerate(exclusions):
-                condition += f" -not -wholename \"*{exclusion}*\" "
+                condition += f" -not -wholename \"*{ProcessSSH.__prep_filename(exclusion)}*\" "
                 if i != len(exclusions) - 1:
                     condition += "-and"
             condition += "\\)"
 
         result = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"find \"{path}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1\"",
+            f"ssh {user}@{host} \"find \"{ProcessSSH.__prep_filename(path)}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1\"",
             timeout,
             logger
         ).stdout.strip("\n").strip("=")
