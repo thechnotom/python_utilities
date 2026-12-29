@@ -51,14 +51,19 @@ class ProcessSSH:
 
 
     @staticmethod
-    def __prep_filename(path):
-        return str(path).replace("\\", "/").replace(" ", r"\ ")
+    def __prep_filename(path, slash_spaces=False):
+        result = str(path).replace("\\", "/")
+        if slash_spaces:
+            return result.replace(" ", r"\ ")
+        return result
 
 
     @staticmethod
-    def __run_process(command, timeout=TIMEOUT, logger=None):
+    def __run_process(command, stdin_input=None, timeout=TIMEOUT, logger=None):
         lg.Logger.log(f"Command: {command}", logger)
-        result = pr.run_process(command, timeout, "utf-8", logger)
+        if stdin_input is not None:
+            lg.Logger.log(f"stdin: {stdin_input}", logger)
+        result = pr.run_process(command, stdin_input, timeout, "utf-8", logger)
         lg.Logger.log(f"Result (stdout): {result.stdout}", logger)
         if ProcessSSH.__is_failure(result.stderr):
             lg.Logger.log(f"Command failed: {command}", logger)
@@ -68,9 +73,17 @@ class ProcessSSH:
 
 
     @staticmethod
+    def __run_ssh_process(user, host, command, timeout=TIMEOUT, logger=None):
+        return ProcessSSH.__run_process(
+            ["ssh", f"{user}@{host}", "bash -s"], command, timeout, logger
+        )
+
+
+    @staticmethod
     def copy_to_remote(user, host, src, dest, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
             f"scp -r \"{src}\" {user}@{host}:\"{dest}\"",
+            None,
             timeout,
             logger
         ).success
@@ -80,6 +93,7 @@ class ProcessSSH:
     def copy_from_remote(user, host, src, dest, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
             f"scp -r {user}@{host}:\"{src}\" \"{dest}\"",
+            None,
             timeout,
             logger
         ).success
@@ -87,8 +101,10 @@ class ProcessSSH:
 
     @staticmethod
     def delete(user, host, path, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"rm -r {ProcessSSH.__prep_filename(path)}\"",
+        return ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"rm -r {ProcessSSH.__prep_filename(path)}",
             timeout,
             logger
         ).success
@@ -96,8 +112,10 @@ class ProcessSSH:
 
     @staticmethod
     def ls(user, host, path, timeout=TIMEOUT, logger=None):
-        filenames = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"ls {ProcessSSH.__prep_filename(path)}\"",
+        filenames = ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"ls \"{ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).stdout.strip("\n").split("\n")
@@ -107,7 +125,9 @@ class ProcessSSH:
     @staticmethod
     def mkdir(user, host, path, timeout=TIMEOUT, logger=None):
         return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"mkdir {ProcessSSH.__prep_filename(path)}\"",
+            user,
+            host,
+            f"mkdir \"{ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).success
@@ -115,8 +135,10 @@ class ProcessSSH:
 
     @staticmethod
     def __file_test(user, host, option, path, timeout=TIMEOUT, logger=None):
-        return ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"[[ -{option} '{ProcessSSH.__prep_filename(path)}' ]] && echo True\"",
+        return ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"[[ -{option} \"{ProcessSSH.__prep_filename(path)}\" ]] && echo True",
             timeout,
             logger
         ).stdout.strip("\n") == "True"
@@ -148,8 +170,10 @@ class ProcessSSH:
                     condition += "-and"
             condition += "\\)"
 
-        result = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"find \"{ProcessSSH.__prep_filename(path)}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1\"",
+        result = ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"find \"{ProcessSSH.__prep_filename(path)}\" -type f{condition} -exec stat \\" + "{}" + f" -c=\"%{option}\" \\; | sort -n -r | head -n 1",
             timeout,
             logger
         ).stdout.strip("\n").strip("=")
@@ -172,8 +196,12 @@ class ProcessSSH:
 
     @staticmethod
     def target_sizes(user, host, paths, timeout=TIMEOUT, logger=None):
-        sizes = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"du -sb {" ".join([ProcessSSH.__prep_filename(x) for x in paths])} | cut -f1\"",
+        if len(paths) == 0:
+            return []
+        sizes = ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"du -sb {" ".join([f"\"{ProcessSSH.__prep_filename(x)}\"" for x in paths])} | cut -f1",
             timeout,
             logger
         ).stdout.strip("\n").split("\n")
@@ -187,8 +215,10 @@ class ProcessSSH:
 
     @staticmethod
     def free_space(user, host, path, timeout=TIMEOUT, logger=None):
-        space = ProcessSSH.__run_process(
-            f"ssh {user}@{host} \"df -B1 --output=avail {ProcessSSH.__prep_filename(path)} | tail -n 1\"",
+        space = ProcessSSH.__run_ssh_process(
+            user,
+            host,
+            f"df -B1 --output=avail \"{ProcessSSH.__prep_filename(path)}\" | tail -n 1",
             timeout,
             logger
         ).stdout.strip("\n")
