@@ -106,7 +106,7 @@ class Logger:
     # Make the printer that will be added to the Logger instance
     def __make_printer(self, name):
         def logger(string, *args, **kwargs):
-            if self.__printer is not None:
+            if self.__printer is not None and self.is_type_active(name):
                 preamble = self.__create_preamble_from_self(name)
                 # Use the provided printer to log the result
                 self.__printer(preamble + string, *args, **kwargs)
