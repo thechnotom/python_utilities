@@ -104,7 +104,7 @@ class ProcessSSH:
         return ProcessSSH.__run_ssh_process(
             user,
             host,
-            f"rm -r {ProcessSSH.__prep_filename(path)}",
+            f"rm -r \"{ProcessSSH.__prep_filename(path)}\"",
             timeout,
             logger
         ).success
