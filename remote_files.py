@@ -210,7 +210,7 @@ class ProcessSSH:
 
     @staticmethod
     def target_size(user, host, path, timeout=TIMEOUT, logger=None):
-        return target_sizes(user, host, [path], timeout, logger)[0]
+        return ProcessSSH.target_sizes(user, host, [path], timeout, logger)[0]
 
 
     @staticmethod
