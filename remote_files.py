@@ -274,7 +274,7 @@ class ProcessSSH:
 
 
     def __target_size(self, path, timeout=None):
-        return ProcessSSH.target_sizes(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
+        return ProcessSSH.target_size(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
     def __free_space(self, path, timeout=None):
