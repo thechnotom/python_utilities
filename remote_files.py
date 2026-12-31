@@ -33,9 +33,9 @@ class ProcessSSH:
         self.is_dir = self.__inst_is_dir
         self.last_modified = self.__inst_last_modified
         self.last_accessed = self.__inst_last_accessed
-        self.target_sizes = self.__target_sizes
-        self.target_size = self.__target_size
-        self.free_space = self.__free_space
+        self.target_sizes = self.__inst_target_sizes
+        self.target_size = self.__inst_target_size
+        self.free_space = self.__inst_free_space
 
 
     def set_logger(self, logger):
@@ -269,13 +269,13 @@ class ProcessSSH:
         return ProcessSSH.last_accessed(self.user, self.host, path, exclusions, self.__get_timeout(timeout), self.logger)
 
 
-    def __target_sizes(self, paths, timeout=None):
+    def __inst_target_sizes(self, paths, timeout=None):
         return ProcessSSH.target_sizes(self.user, self.host, paths, self.__get_timeout(timeout), self.logger)
 
 
-    def __target_size(self, path, timeout=None):
+    def __inst_target_size(self, path, timeout=None):
         return ProcessSSH.target_size(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
 
 
-    def __free_space(self, path, timeout=None):
+    def __inst_free_space(self, path, timeout=None):
         return ProcessSSH.free_space(self.user, self.host, path, self.__get_timeout(timeout), self.logger)
